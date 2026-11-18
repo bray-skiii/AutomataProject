@@ -1,0 +1,61 @@
+{
+  "scenarios": [
+    {
+      "id": "official_sample_run",
+      "name": "1. Official Sample Run",
+      "description": "The exact benchmark sequence from Section 3.5: tests initial D, rising L0, Prep (L1), rapid rise Surge (R), auto T silencing, step-down to Recovery, bounce to Silenced, spike to Forced, step-down to Silenced and Recovery, Clearing, and Normal.",
+      "readings": [14.2, 14.6, 15.0, 15.6, 15.9, 16.3, 18.1, 17.4, 15.5, 14.8, 14.6],
+      "expected_final_state": "Normal"
+    },
+    {
+      "id": "gradual_evac_and_clear",
+      "name": "2. Gradual Rise to Evac, Silenced, Recovery, Clearing, Normal",
+      "description": "Gradual water rise into Prep and Evac (< 0.5 m/min rate), automatic 30s silencing, gradual recession through Recovery and Clearing back to Normal.",
+      "readings": [14.0, 14.8, 15.2, 15.6, 16.0, 15.5, 14.7, 14.4],
+      "expected_final_state": "Normal"
+    },
+    {
+      "id": "flash_surge",
+      "name": "3. Flash Surge with Timer Silencing",
+      "description": "Sudden sharp flood surge (+1.0 m in 1 min) exceeding rapid rise threshold from below 15m, triggering immediate Surge alarm and auto-silencing after 30s.",
+      "readings": [14.2, 15.2],
+      "expected_final_state": "Silenced"
+    },
+    {
+      "id": "false_alarm",
+      "name": "4. False Alarm (Prep -> PrepClear -> Normal)",
+      "description": "Water touches preparation level (15.2m), then recedes below 15m into PrepClear, and continues falling to clear the advisory back to Normal.",
+      "readings": [14.5, 14.8, 15.2, 14.6, 14.2],
+      "expected_final_state": "Normal"
+    },
+    {
+      "id": "prepclear_bounce",
+      "name": "5. PrepClear Bounce Back to Prep",
+      "description": "Water reaches Prep, falls below 15m into PrepClear, but rebounds back into the 15m-16m preparation range without clearing.",
+      "readings": [14.5, 14.8, 15.2, 14.6, 15.0],
+      "expected_final_state": "Prep"
+    },
+    {
+      "id": "direct_forced_jump",
+      "name": "6. Direct Jump to Forced (>= 18m) and Step-down",
+      "description": "Catastrophic level spike directly to 18.5m triggering Forced Evacuation with no timer, followed by step-down via L2 to Silenced and via D to Recovery/Clearing/Normal.",
+      "readings": [14.0, 18.5, 17.5, 15.5, 14.5, 14.0],
+      "expected_final_state": "Normal"
+    },
+    {
+      "id": "re_escalation_recovery",
+      "name": "7. Silenced/Clearing Re-escalation",
+      "description": "Demonstrates re-escalation: rapid rise R from Silenced re-triggers Surge; subsequently, a rising L0 during Clearing returns the station to Recovery.",
+      "readings": [14.5, 15.5, 16.5, 15.5, 14.8, 14.9],
+      "expected_final_state": "Recovery"
+    },
+    {
+      "id": "prep_to_evac_to_forced",
+      "name": "8. Escalation: Prep -> Evac (L2) -> Forced (L3)",
+      "description": "Escalation from Prep to mandatory Evacuation via L2 (<0.5m/min rise rate), automatic silencing, followed by level rise >= 18m triggering Forced Evacuation.",
+      "readings": [14.6, 14.9, 15.3, 15.7, 16.1, 18.2],
+      "expected_final_state": "Forced"
+    }
+  ]
+}
+

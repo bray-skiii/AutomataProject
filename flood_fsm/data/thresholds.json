@@ -1,0 +1,45 @@
+{
+  "level_thresholds": {
+    "prep": 15.0,
+    "critical": 16.0,
+    "forced": 18.0
+  },
+  "rate_thresholds": {
+    "rapid_rise_min": 0.5
+  },
+  "input_limits": {
+    "min_level": 0.0,
+    "max_level": 30.0
+  },
+  "time_settings": {
+    "sample_interval_minutes": 1.0,
+    "timer_delay_seconds": 30.0
+  },
+  "timer_eligible_states": [
+    "Surge",
+    "Evac"
+  ],
+  "first_reading_rule": {
+    "below_prep_symbol": "D",
+    "description": "First reading below 15.0m is D. Readings >= 15.0m have no prior rate and are classified by level (L1, L2, L3)."
+  },
+  "symbol_to_character": {
+    "L0": "a",
+    "L1": "b",
+    "L2": "c",
+    "L3": "d",
+    "R": "r",
+    "D": "s",
+    "T": "t"
+  },
+  "character_to_symbol": {
+    "a": "L0",
+    "b": "L1",
+    "c": "L2",
+    "d": "L3",
+    "r": "R",
+    "s": "D",
+    "t": "T"
+  }
+}
+

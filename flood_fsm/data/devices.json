@@ -1,0 +1,82 @@
+{
+  "device_descriptions": {
+    "display": "LCD or LED panel showing the state label",
+    "logger": "Memory card that records the state",
+    "beacon": "Flashing warning light",
+    "siren": "Horn or siren",
+    "voice": "Speaker playing the recorded evacuation announcement",
+    "sms_team": "GSM module texting responders",
+    "sms_public": "GSM module texting the affected public"
+  },
+  "voice_scripts": {
+    "rapid_rise": "Attention residents. Water levels are rising rapidly. Evacuate to higher ground immediately. Do not delay.",
+    "evacuation": "Attention residents. Flood emergency. Evacuate to higher ground immediately. Proceed to designated emergency evacuation centers.",
+    "forced_evacuation": "Emergency alert. Critical flood level reached or exceeded eighteen meters. Mandatory evacuation order in effect. Leave the affected area immediately."
+  },
+  "output_configurations": {
+    "MONITOR": {
+      "active_devices": ["display", "logger"],
+      "display_text": "NORMAL: MONITORING",
+      "beacon": "OFF",
+      "siren": "OFF",
+      "voice": "OFF",
+      "sms_team": null,
+      "sms_public": null
+    },
+    "ADVISE": {
+      "active_devices": ["display", "logger", "beacon", "sms_team"],
+      "display_text": "PREP: RESPONDERS ALERTED",
+      "beacon": "ON, slow flash",
+      "siren": "OFF",
+      "voice": "OFF",
+      "sms_team": "ADVISORY: Flood level at {h} m, preparation range. Standby for possible evacuation.",
+      "sms_public": null
+    },
+    "SURGE": {
+      "active_devices": ["display", "logger", "beacon", "sms_team", "sms_public", "siren", "voice"],
+      "display_text": "RAPID RISE: EVACUATE NOW",
+      "beacon": "ON, fast flash",
+      "siren": "ON, continuous",
+      "voice": "rapid_rise",
+      "sms_team": "RAPID RISE ALERT: Level {h} m, rising at {r} m/min. Initiate immediate evacuation procedures.",
+      "sms_public": "FLOOD WARNING: Water levels are rising rapidly. Evacuate to higher ground immediately."
+    },
+    "ALARM": {
+      "active_devices": ["display", "logger", "beacon", "sms_team", "sms_public", "siren", "voice"],
+      "display_text": "EVACUATE NOW",
+      "beacon": "ON, fast flash",
+      "siren": "ON, continuous",
+      "voice": "evacuation",
+      "sms_team": "EVACUATION ORDER: Level {h} m. Begin evacuation procedures now.",
+      "sms_public": "FLOOD EMERGENCY: Evacuate to higher ground immediately."
+    },
+    "SILENT": {
+      "active_devices": ["display", "logger", "beacon", "sms_team", "sms_public"],
+      "display_text": "EVACUATION IN FORCE (ALARM SILENCED)",
+      "beacon": "ON, fast flash",
+      "siren": "OFF",
+      "voice": "OFF",
+      "sms_team": "Siren and voice silenced. Evacuation order still in force. Level {h} m.",
+      "sms_public": "Evacuation order remains in effect. Do not return."
+    },
+    "FORCED": {
+      "active_devices": ["display", "logger", "beacon", "sms_team", "sms_public", "siren", "voice"],
+      "display_text": "FORCED EVACUATION: LEVEL ≥ 18 m",
+      "beacon": "ON, fast flash",
+      "siren": "ON, continuous",
+      "voice": "forced_evacuation",
+      "sms_team": "FORCED EVACUATION: Level {h} m has reached or exceeded the 18 m critical threshold. Execute emergency evacuation procedures immediately.",
+      "sms_public": "MANDATORY EVACUATION ORDER: Critical flood level reached. Leave the affected area immediately and proceed to designated evacuation centers."
+    },
+    "HOLD": {
+      "active_devices": ["display", "logger", "beacon", "sms_public"],
+      "display_text": "RECOVERY: ORDER IN FORCE",
+      "beacon": "ON, slow flash",
+      "siren": "OFF",
+      "voice": "OFF",
+      "sms_team": null,
+      "sms_public": "Water level is falling. Remain evacuated until further notice."
+    }
+  }
+}
+

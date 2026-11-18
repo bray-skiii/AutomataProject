@@ -1,0 +1,139 @@
+{
+  "name": "Flood Early Warning Station Moore Machine",
+  "states": [
+    "Normal",
+    "Prep",
+    "PrepClear",
+    "Surge",
+    "Evac",
+    "Silenced",
+    "Forced",
+    "Recovery",
+    "Clearing"
+  ],
+  "alphabet": [
+    "L0",
+    "L1",
+    "L2",
+    "L3",
+    "R",
+    "D",
+    "T"
+  ],
+  "start_state": "Normal",
+  "outputs": [
+    "MONITOR",
+    "ADVISE",
+    "SURGE",
+    "ALARM",
+    "SILENT",
+    "FORCED",
+    "HOLD"
+  ],
+  "state_outputs": {
+    "Normal": "MONITOR",
+    "Prep": "ADVISE",
+    "PrepClear": "ADVISE",
+    "Surge": "SURGE",
+    "Evac": "ALARM",
+    "Silenced": "SILENT",
+    "Forced": "FORCED",
+    "Recovery": "HOLD",
+    "Clearing": "HOLD"
+  },
+  "state_colors": {
+    "Normal": "#64748b",
+    "Prep": "#f59e0b",
+    "PrepClear": "#d97706",
+    "Surge": "#ef4444",
+    "Evac": "#dc2626",
+    "Forced": "#b91c1c",
+    "Silenced": "#10b981",
+    "Recovery": "#059669",
+    "Clearing": "#14b8a6"
+  },
+  "transitions": {
+    "Normal": {
+      "L0": "Normal",
+      "L1": "Prep",
+      "L2": "Evac",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "Normal",
+      "T": "Normal"
+    },
+    "Prep": {
+      "L0": "PrepClear",
+      "L1": "Prep",
+      "L2": "Evac",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "PrepClear",
+      "T": "Prep"
+    },
+    "PrepClear": {
+      "L0": "PrepClear",
+      "L1": "Prep",
+      "L2": "Evac",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "Normal",
+      "T": "PrepClear"
+    },
+    "Surge": {
+      "L0": "Surge",
+      "L1": "Surge",
+      "L2": "Surge",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "Surge",
+      "T": "Silenced"
+    },
+    "Evac": {
+      "L0": "Evac",
+      "L1": "Evac",
+      "L2": "Evac",
+      "L3": "Forced",
+      "R": "Evac",
+      "D": "Evac",
+      "T": "Silenced"
+    },
+    "Silenced": {
+      "L0": "Recovery",
+      "L1": "Recovery",
+      "L2": "Silenced",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "Recovery",
+      "T": "Silenced"
+    },
+    "Forced": {
+      "L0": "Recovery",
+      "L1": "Recovery",
+      "L2": "Silenced",
+      "L3": "Forced",
+      "R": "Forced",
+      "D": "Recovery",
+      "T": "Forced"
+    },
+    "Recovery": {
+      "L0": "Recovery",
+      "L1": "Recovery",
+      "L2": "Silenced",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "Clearing",
+      "T": "Recovery"
+    },
+    "Clearing": {
+      "L0": "Recovery",
+      "L1": "Recovery",
+      "L2": "Silenced",
+      "L3": "Forced",
+      "R": "Surge",
+      "D": "Normal",
+      "T": "Clearing"
+    }
+  }
+}
+
