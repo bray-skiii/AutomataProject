@@ -139,3 +139,36 @@ def test_sms_suppression_when_output_unchanged(dev_ctrl):
     assert len(snap_clearing.dispatched_sms) == 0
     assert snap_clearing.sms_suppressed_note == "no new SMS (output unchanged)"
 
+
+def test_timing_constants():
+    """Verify siren and announcement duration constants are defined and positive."""
+    from flood_fsm.presentation.constants import ANNOUNCE_DURATION_MS, SIREN_DURATION_MS
+    assert isinstance(SIREN_DURATION_MS, int) and SIREN_DURATION_MS > 0
+    assert isinstance(ANNOUNCE_DURATION_MS, int) and ANNOUNCE_DURATION_MS > 0
+
+
+def test_deferred_timer_holding(config):
+    """Verify that defer_timer=True holds state in Surge/Evac until triggered."""
+    from flood_fsm.application.simulator import FloodSimulator
+    sim = FloodSimulator(config)
+    sim.process_reading(14.2)
+    assert sim.fsm.current_state == "Normal"
+
+    # Step to Surge with defer_timer=True
+    sim.process_reading(15.6, defer_timer=True)
+    # Must remain in Surge with pending timer event
+    assert sim.fsm.current_state == "Surge"
+    assert sim.fsm.current_output == "SURGE"
+    assert sim.pending_timer_event is True
+    assert sim.current_snapshot.siren_active is True
+    assert sim.current_snapshot.voice_active is True
+
+    # Now simulate timer expiration callback
+    t_res = sim.execute_pending_timer_event()
+    assert t_res is not None
+    assert sim.fsm.current_state == "Silenced"
+    assert sim.fsm.current_output == "SILENT"
+    assert sim.pending_timer_event is False
+    assert sim.current_snapshot.siren_active is False
+    assert sim.current_snapshot.voice_active is False
+

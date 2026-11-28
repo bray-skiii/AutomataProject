@@ -49,6 +49,7 @@ class FloodSimulator:
         self.current_rate: Optional[float] = None
         self.reading_count = 0  # number of reading steps
         self.simulated_minutes = 0.0  # current time in minutes
+        self.pending_timer_event: bool = False
 
         # Logs and snapshots
         self.log_history: List[LogEntry] = []
@@ -85,12 +86,13 @@ class FloodSimulator:
         self.current_rate = None
         self.reading_count = 0
         self.simulated_minutes = 0.0
+        self.pending_timer_event = False
         self.log_history.clear()
         self.current_snapshot = self.device_ctrl.compute_initial_snapshot(
             self.fsm.current_state, self.fsm.current_output
         )
 
-    def process_reading(self, reading: float) -> List[Tuple[LogEntry, DeviceSnapshot]]:
+    def process_reading(self, reading: float, defer_timer: bool = False) -> List[Tuple[LogEntry, DeviceSnapshot]]:
         """
         Process a 1-minute water level reading:
         1. Validates level
@@ -168,10 +170,20 @@ class FloodSimulator:
         )
 
         if entered_timer_state:
-            t_res = self._execute_timer_event()
-            results.append(t_res)
+            if not defer_timer:
+                t_res = self._execute_timer_event()
+                results.append(t_res)
+            else:
+                self.pending_timer_event = True
 
         return results
+
+    def execute_pending_timer_event(self) -> Optional[Tuple[LogEntry, DeviceSnapshot]]:
+        """Trigger the pending automatic T event (called when timer duration completes)."""
+        if self.pending_timer_event:
+            self.pending_timer_event = False
+            return self._execute_timer_event()
+        return None
 
     def _execute_timer_event(self) -> Tuple[LogEntry, DeviceSnapshot]:
         """Execute the automatic 30s timer expiration symbol T."""
@@ -222,7 +234,7 @@ class FloodSimulator:
         self._notify_step(entry)
         return (entry, self.current_snapshot)
 
-    def inject_symbol(self, symbol_or_char: str) -> List[Tuple[LogEntry, DeviceSnapshot]]:
+    def inject_symbol(self, symbol_or_char: str, defer_timer: bool = False) -> List[Tuple[LogEntry, DeviceSnapshot]]:
         """
         Directly inject an input symbol (e.g. from dropdown a, b, c, d, r, s, t).
         Passes through the standard FSM and device pipeline using last known level.
@@ -280,8 +292,11 @@ class FloodSimulator:
             and from_state != fsm_res.to_state
             and classification.symbol != "T"
         ):
-            t_res = self._execute_timer_event()
-            results.append(t_res)
+            if not defer_timer:
+                t_res = self._execute_timer_event()
+                results.append(t_res)
+            else:
+                self.pending_timer_event = True
 
         return results
 

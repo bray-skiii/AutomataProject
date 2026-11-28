@@ -41,8 +41,9 @@ from PySide6.QtWidgets import (
 from flood_fsm.application.devices import DeviceSnapshot
 from flood_fsm.application.simulator import FloodSimulator, LogEntry
 from flood_fsm.data.loader import SystemConfig
-from flood_fsm.presentation.audio import SirenAudioPlayer
+from flood_fsm.presentation.audio import SirenAudioPlayer, VoiceAnnouncementPlayer
 from flood_fsm.presentation.chart_widget import WaterLevelChartWidget
+from flood_fsm.presentation.constants import ANNOUNCE_DURATION_MS, SIREN_DURATION_MS
 from flood_fsm.presentation.device_panels import DeviceStationPanel
 from flood_fsm.presentation.fsm_view import FSMVisualizerWidget
 from flood_fsm.presentation.styles import DARK_THEME, LIGHT_THEME
@@ -117,8 +118,16 @@ class MainWindow(QMainWindow):
         self.config = config
         self.is_dark_theme = True
 
-        # Audio driver
-        self.audio_player = SirenAudioPlayer()
+        # Audio drivers
+        self.audio_player = SirenAudioPlayer(self)
+        self.voice_player = VoiceAnnouncementPlayer(self)
+        self.voice_player.announcementFinished.connect(self._on_announcement_finished)
+
+        # Alarm active duration timer (non-blocking QTimer safety fallback)
+        self._alarm_timer = QTimer(self)
+        self._alarm_timer.setSingleShot(True)
+        self._alarm_timer.timeout.connect(self._on_alarm_timer_fired)
+        self._alarm_active: bool = False
 
         # Scenario playback state
         self.active_scenario_readings: List[float] = []
@@ -583,16 +592,32 @@ class MainWindow(QMainWindow):
         self.spin_reading.setValue(new_val)
 
     def _on_submit_reading(self) -> None:
+        if self._alarm_active:
+            print("[SUBMIT BLOCKED] Waiting for current evacuation announcement to complete.")
+            return
+
+        if self.simulator.pending_timer_event:
+            self.simulator.execute_pending_timer_event()
+
         val = self.spin_reading.value()
         try:
-            results = self.simulator.process_reading(val)
+            results = self.simulator.process_reading(val, defer_timer=True)
+            self._check_and_arm_alarm_timer(results)
         except Exception as exc:
             QMessageBox.warning(self, "Invalid Reading", str(exc))
 
     def _on_inject_symbol(self) -> None:
+        if self._alarm_active:
+            print("[INJECT BLOCKED] Waiting for current evacuation announcement to complete.")
+            return
+
+        if self.simulator.pending_timer_event:
+            self.simulator.execute_pending_timer_event()
+
         sym = self.combo_inject.currentData()
         try:
-            self.simulator.inject_symbol(sym)
+            results = self.simulator.inject_symbol(sym, defer_timer=True)
+            self._check_and_arm_alarm_timer(results)
         except Exception as exc:
             QMessageBox.warning(self, "Injection Error", str(exc))
 
@@ -611,16 +636,75 @@ class MainWindow(QMainWindow):
                 self.spin_reading.setValue(self.active_scenario_readings[0])
 
     def _on_step_scenario(self) -> None:
+        if self._alarm_active:
+            print("[STEP BLOCKED] Waiting for current evacuation announcement to complete.")
+            return
+
         if not self.active_scenario_readings:
             self._on_load_scenario()
             return
+
+        if self.simulator.pending_timer_event:
+            self.simulator.execute_pending_timer_event()
+
         if self.scenario_step_index < len(self.active_scenario_readings):
             val = self.active_scenario_readings[self.scenario_step_index]
             self.spin_reading.setValue(val)
-            self.simulator.process_reading(val)
+            results = self.simulator.process_reading(val, defer_timer=True)
             self.scenario_step_index += 1
             if self.scenario_step_index < len(self.active_scenario_readings):
                 self.spin_reading.setValue(self.active_scenario_readings[self.scenario_step_index])
+            self._check_and_arm_alarm_timer(results)
+
+    def _check_and_arm_alarm_timer(self, results: List[Tuple[LogEntry, DeviceSnapshot]]) -> None:
+        """Hold active alarm states (SURGE, ALARM) until the voice announcement finishes speaking."""
+        if not results:
+            return
+        last_entry, last_snap = results[-1]
+        if last_snap.output_code in ("SURGE", "ALARM"):
+            self._alarm_active = True
+            print(f"[ALARM] Machine entered {last_snap.state} ({last_snap.output_code}). Playing announcement to completion.")
+
+            self.btn_step.setEnabled(False)
+            self.btn_step.setText("📢 Announcing...")
+            self.btn_submit.setEnabled(False)
+            self.btn_inject.setEnabled(False)
+            self.spin_reading.setEnabled(False)
+
+            if self.is_auto_playing:
+                self._auto_play_timer.stop()
+
+            # Safety fallback timer (25s) in case speech engine audio subsystem hangs
+            self._alarm_timer.stop()
+            self._alarm_timer.start(25000)
+
+    def _on_announcement_finished(self) -> None:
+        """Called when the recorded voice announcement finishes speaking completely."""
+        print("[ALARM] Announcement finished speaking completely. Transitioning now.")
+        self._alarm_timer.stop()
+        self._alarm_active = False
+
+        self.btn_step.setEnabled(True)
+        self.btn_step.setText("Step (Space)")
+        self.btn_submit.setEnabled(True)
+        self.btn_inject.setEnabled(True)
+        self.spin_reading.setEnabled(True)
+
+        # Transition pending timer event T (e.g. from Surge/Evac to Silenced)
+        if self.simulator.pending_timer_event:
+            print("[ALARM] Executing pending timer event T to Silenced state.")
+            self.simulator.execute_pending_timer_event()
+
+        if self.is_auto_playing:
+            if self.scenario_step_index < len(self.active_scenario_readings):
+                self._auto_play_timer.start(self.slider_speed.value())
+            else:
+                self._stop_autoplay()
+
+    def _on_alarm_timer_fired(self) -> None:
+        """Safety fallback if announcementFinished did not trigger within 25 seconds."""
+        print("[ALARM WARNING] Safety fallback timer fired.")
+        self._on_announcement_finished()
 
     def _on_toggle_autoplay(self) -> None:
         if self.is_auto_playing:
@@ -640,6 +724,8 @@ class MainWindow(QMainWindow):
         self.btn_autoplay.setStyleSheet("")
 
     def _on_auto_play_tick(self) -> None:
+        if self._alarm_active:
+            return
         if self.scenario_step_index < len(self.active_scenario_readings):
             self._on_step_scenario()
         else:
@@ -648,15 +734,23 @@ class MainWindow(QMainWindow):
     def _on_speed_changed(self, val: int) -> None:
         sec = val / 1000.0
         self.lbl_speed.setText(f"{sec:.1f}s")
-        if self.is_auto_playing:
+        if self.is_auto_playing and not self._alarm_active:
             self._auto_play_timer.setInterval(val)
 
     def _on_reset(self) -> None:
+        self._alarm_timer.stop()
+        self._alarm_active = False
         self._stop_autoplay()
+        self.btn_step.setEnabled(True)
+        self.btn_step.setText("Step (Space)")
+        self.btn_submit.setEnabled(True)
+        self.btn_inject.setEnabled(True)
+        self.spin_reading.setEnabled(True)
         self.simulator.reset()
         self.chart_widget.reset_chart()
         self.fsm_view.reset()
         self.audio_player.stop_siren()
+        self.voice_player.stop_announcement()
         self.table_log.setRowCount(0)
         self.scenario_step_index = 0
         init_snap = self.simulator.current_snapshot
@@ -682,6 +776,13 @@ class MainWindow(QMainWindow):
             self.audio_player.start_siren()
         else:
             self.audio_player.stop_siren()
+
+        # Audio voice announcement control
+        if snapshot.voice_active and snapshot.voice_caption:
+            loop = (snapshot.output_code == "FORCED")
+            self.voice_player.play_announcement(snapshot.voice_caption, loop=loop)
+        else:
+            self.voice_player.stop_announcement()
 
         # Append to log table
         self._append_log_table_row(entry)
@@ -829,6 +930,7 @@ class MainWindow(QMainWindow):
     def _toggle_audio_mute(self) -> None:
         muted = self.btn_mute.isChecked()
         self.audio_player.set_muted(muted)
+        self.voice_player.set_muted(muted)
         if muted:
             self.btn_mute.setText("🔇 Audio Muted")
             self.btn_mute.setStyleSheet("background-color: #475569;")
@@ -849,6 +951,8 @@ class MainWindow(QMainWindow):
             self.chart_widget.apply_theme(False)
 
     def closeEvent(self, event) -> None:
+        self._alarm_timer.stop()
         self.audio_player.cleanup()
+        self.voice_player.stop_announcement()
         super().closeEvent(event)
 
