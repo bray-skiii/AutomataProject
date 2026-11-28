@@ -45,6 +45,7 @@ class FloodSimulator:
         # State tracking
         self.current_reading: Optional[float] = None
         self.previous_reading: Optional[float] = None
+        self._last_reading: Optional[float] = None
         self.current_rate: Optional[float] = None
         self.reading_count = 0  # number of reading steps
         self.simulated_minutes = 0.0  # current time in minutes
@@ -80,6 +81,7 @@ class FloodSimulator:
         self.fsm.reset()
         self.current_reading = None
         self.previous_reading = None
+        self._last_reading = None
         self.current_rate = None
         self.reading_count = 0
         self.simulated_minutes = 0.0
@@ -106,19 +108,18 @@ class FloodSimulator:
         time_str = self._format_time(self.simulated_minutes)
 
         # Classify symbol
-        classification = self.symbol_gen.classify_reading(validated_level, self.previous_reading)
+        classification = self.symbol_gen.classify_reading(validated_level, self._last_reading)
         prev_output = self.fsm.current_output
         from_state = self.fsm.current_state
 
         # Step FSM
         fsm_res = self.fsm.step(classification.symbol)
         
-        # Update readings
+        # Update readings for this step
+        self.previous_reading = self._last_reading
         self.current_reading = validated_level
         self.current_rate = classification.rate
-        # Note: previous reading becomes current level for the NEXT reading
-        prev_level_recorded = self.previous_reading
-        self.previous_reading = validated_level
+        self._last_reading = validated_level
 
         # Compute device snapshot
         self.current_snapshot = self.device_ctrl.compute_snapshot(

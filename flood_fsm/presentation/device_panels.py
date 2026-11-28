@@ -11,7 +11,7 @@ import math
 from typing import List, Optional
 
 from PySide6.QtCore import QPointF, QRectF, QTime, QTimer, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QPolygonF, QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,

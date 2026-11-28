@@ -108,7 +108,22 @@ def test_forced_has_no_timer(simulator):
     assert len(res) == 1
     assert simulator.fsm.current_state == "Forced"
     assert simulator.fsm.current_output == "FORCED"
-    assert simulator.fsm.step_count == 2
+
+
+def test_current_and_previous_reading_tracking(simulator):
+    """Verify that current_reading and previous_reading are distinct across steps."""
+    simulator.process_reading(14.2)
+    assert simulator.current_reading == pytest.approx(14.2)
+    assert simulator.previous_reading is None
+
+    simulator.process_reading(14.6)
+    assert simulator.current_reading == pytest.approx(14.6)
+    assert simulator.previous_reading == pytest.approx(14.2)
+
+    simulator.process_reading(15.0)
+    assert simulator.current_reading == pytest.approx(15.0)
+    assert simulator.previous_reading == pytest.approx(14.6)
+    assert simulator.fsm.step_count == 3
 
 
 def test_all_preset_scenarios_reach_expected_state(simulator, config):

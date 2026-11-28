@@ -1,0 +1,13 @@
+Step,Time,Reading_m,Rate_m_min,Symbol,JFLAP_Char,From_State,To_State,Output,Dispatched_SMS
+1,01:00,14.2,,D,s,Normal,Normal,MONITOR,no new SMS (output unchanged)
+2,02:00,14.6,+0.4,L0,a,Normal,Normal,MONITOR,no new SMS (output unchanged)
+3,03:00,15.0,+0.4,L1,b,Normal,Prep,ADVISE,"[Responders] ADVISORY: Flood level at 15.0 m, preparation range. Standby for possible evacuation."
+4,04:00,15.6,+0.6,R,r,Prep,Surge,SURGE,"[Responders] RAPID RISE ALERT: Level 15.6 m, rising at +0.6 m/min. Initiate immediate evacuation procedures.; [Affected public] FLOOD WARNING: Water levels are rising rapidly. Evacuate to higher ground immediately."
+5,04:30,,,T,t,Surge,Silenced,SILENT,[Responders] Siren and voice silenced. Evacuation order still in force. Level 15.6 m.; [Affected public] Evacuation order remains in effect. Do not return.
+6,05:00,15.9,+0.3,L1,b,Silenced,Recovery,HOLD,[Affected public] Water level is falling. Remain evacuated until further notice.
+7,06:00,16.3,+0.4,L2,c,Recovery,Silenced,SILENT,[Responders] Siren and voice silenced. Evacuation order still in force. Level 16.3 m.; [Affected public] Evacuation order remains in effect. Do not return.
+8,07:00,18.1,+1.8,L3,d,Silenced,Forced,FORCED,[Responders] FORCED EVACUATION: Level 18.1 m has reached or exceeded the 18 m critical threshold. Execute emergency evacuation procedures immediately.; [Affected public] MANDATORY EVACUATION ORDER: Critical flood level reached. Leave the affected area immediately and proceed to designated evacuation centers.
+9,08:00,17.4,-0.7,L2,c,Forced,Silenced,SILENT,[Responders] Siren and voice silenced. Evacuation order still in force. Level 17.4 m.; [Affected public] Evacuation order remains in effect. Do not return.
+10,09:00,15.5,-1.9,L1,b,Silenced,Recovery,HOLD,[Affected public] Water level is falling. Remain evacuated until further notice.
+11,10:00,14.8,-0.7,D,s,Recovery,Clearing,HOLD,no new SMS (output unchanged)
+12,11:00,14.6,-0.2,D,s,Clearing,Normal,MONITOR,(none)
